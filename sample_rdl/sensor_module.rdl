@@ -1,0 +1,39 @@
+// Camera sensor control module
+// Used in MX-series electro-optical systems
+
+addrmap sensor_module {
+    default hw = r;
+    default sw = rw;
+
+    reg sensor_ctrl_reg #(string desc = "Main sensor control register") {
+        field {} gain_value[8] = 0x10;       // Sensor gain (0-255)
+        field {} sensor_enable[1] = 0x0;     // 1=sensor on, 0=sensor off
+        field {} mode_select[2] = 0x0;       // 00=normal, 01=test, 10=calibration
+        field {} reserved[5];
+    };
+
+    reg exposure_time_reg #(string desc = "Exposure time configuration") {
+        field {} exposure_us[16] = 0x03E8;   // Exposure time in microseconds (default 1000)
+    };
+
+    reg sensor_status_reg #(string desc = "Sensor status readback") {
+        default sw = r;
+        field {} temperature[8];              // Die temperature in degrees C
+        field {} overtemp_flag[1];            // 1=over threshold
+        field {} frame_active[1];             // 1=currently capturing
+        field {} pll_locked[1];               // 1=PLL locked
+        field {} reserved[5];
+    };
+
+    reg frame_config_reg #(string desc = "Frame configuration") {
+        field {} h_resolution[12] = 0x780;   // Horizontal resolution (default 1920)
+        field {} reserved_0[4];
+        field {} v_resolution[12] = 0x438;   // Vertical resolution (default 1080)
+        field {} reserved_1[4];
+    };
+
+    sensor_ctrl_reg     SENSOR_CTRL     @0x0000;
+    exposure_time_reg   EXPOSURE_TIME   @0x0004;
+    sensor_status_reg   SENSOR_STATUS   @0x0008;
+    frame_config_reg    FRAME_CONFIG    @0x000C;
+};

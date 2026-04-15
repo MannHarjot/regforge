@@ -1,0 +1,141 @@
+{% extends "base.html" %}
+{% block title %}{{ selected_register.name if selected_register else 'Registers' }} — {{ project.name }} v{{ version.version_number }} — RegForge{% endblock %}
+
+{% block sidebar %}
+<div class="sidebar-section">
+  <div class="sidebar-label">{{ project.name }} v{{ version.version_number }}</div>
+  <ul class="nav-links">
+    <li><a href="{{ url_for('projects.project_detail', project_id=project.id) }}">← Project Overview</a></li>
+    <li><a href="{{ url_for('validation.validation_report', project_id=project.id, version_number=version.version_number) }}">
+      Validation
+      {% if version.validation_status == 'passed' %}<span class="badge-dot green"></span>
+      {% elif version.validation_status == 'passed_with_warnings' %}<span class="badge-dot yellow"></span>
+      {% else %}<span class="badge-dot red"></span>{% endif %}
+    </a></li>
+    <li><a href="{{ url_for('generate.download_page', project_id=project.id, version_number=version.version_number) }}">Generate Files</a></li>
+  </ul>
+</div>
+
+<div class="sidebar-section">
+  <div class="sidebar-label">Registers ({{ registers | length }})</div>
+  <ul class="nav-links reg-tree">
+    {% for reg in registers %}
+    <li>
+      <a href="{{ url_for('registers.register_browser', project_id=project.id, version_number=version.version_number, register=reg.name) }}"
+         class="reg-link {% if selected_register and selected_register.id == reg.id %}active{% endif %}"
+         data-reg="{{ reg.id }}">
+        <span class="reg-name-link">{{ reg.name }}</span>
+        <span class="reg-offset mono">0x{{ '%04X' % reg.offset }}</span>
+      </a>
+    </li>
+    {% endfor %}
+  </ul>
+</div>
+{% endblock %}
+
+{% block content %}
+{% if selected_register %}
+{% set reg = selected_register %}
+<div class="page-header">
+  <div>
+    <div class="breadcrumb">
+      <a href="{{ url_for('main.dashboard') }}">Dashboard</a> /
+      <a href="{{ url_for('projects.project_detail', project_id=project.id) }}">{{ project.name }}</a> /
+      v{{ version.version_number }} / {{ reg.name }}
+    </div>
+    <h2 class="mono">{{ reg.name }}</h2>
+    <div class="reg-meta-row">
+      <span class="meta-chip">Offset: <span class="mono">0x{{ '%04X' % reg.offset }}</span></span>
+      <span class="meta-chip">Width: {{ reg.width }}-bit</span>
+      <span class="meta-chip">Access: <span class="badge badge-access-{{ reg.access_type }}">{{ reg.access_type }}</span></span>
+    </div>
+    {% if reg.description %}<p class="subtitle">{{ reg.description }}</p>{% endif %}
+  </div>
+</div>
+
+<!-- Bit Map Visualization -->
+{% set fields = reg.fields_ordered() %}
+{% set reg_width = reg.width %}
+
+<div class="section-label">Bit Map</div>
+<div class="bit-map-wrapper">
+  <div class="bit-labels">
+    {% for i in range(reg_width - 1, -1, -1) %}
+    <div class="bit-label" style="flex: 1;">{{ i }}</div>
+    {% endfor %}
+  </div>
+  <div class="bit-map">
+    {% set ns = namespace(color_idx=0, pos=reg_width - 1) %}
+    {% for field in fields %}
+      {% if ns.pos > field.bit_high %}
+        <div class="bit-field bit-reserved" style="flex: {{ ns.pos - field.bit_high }};"
+             title="Reserved [{{ ns.pos }}:{{ field.bit_high + 1 }}]">rsv</div>
+      {% endif %}
+      {% if field.is_reserved %}
+        <div class="bit-field bit-reserved" style="flex: {{ field.width }};"
+             title="Reserved [{{ field.bit_high }}:{{ field.bit_low }}]">{{ field.name }}</div>
+      {% else %}
+        <div class="bit-field bit-color-{{ ns.color_idx % 8 }}" style="flex: {{ field.width }};"
+             title="{{ field.name }} [{{ field.bit_high }}:{{ field.bit_low }}]">{{ field.name }}</div>
+        {% set ns.color_idx = ns.color_idx + 1 %}
+      {% endif %}
+      {% set ns.pos = field.bit_low - 1 %}
+    {% endfor %}
+    {% if ns.pos >= 0 %}
+      <div class="bit-field bit-reserved" style="flex: {{ ns.pos + 1 }};"
+           title="Reserved [{{ ns.pos }}:0]">rsv</div>
+    {% endif %}
+  </div>
+</div>
+
+<!-- Field Table -->
+<div class="section-label" style="margin-top: 24px;">Fields</div>
+<table class="data-table">
+  <thead>
+    <tr>
+      <th>Bits</th>
+      <th>Field Name</th>
+      <th>Width</th>
+      <th>Access</th>
+      <th>Reset Value</th>
+      <th>Description</th>
+    </tr>
+  </thead>
+  <tbody>
+    {% for field in fields %}
+    <tr {% if field.is_reserved %}class="row-reserved"{% endif %}>
+      <td class="mono">[{{ field.bit_high }}:{{ field.bit_low }}]</td>
+      <td class="mono">
+        {% if field.is_reserved %}
+          <em class="text-muted">{{ field.name }}</em>
+        {% else %}
+          {{ field.name }}
+        {% endif %}
+      </td>
+      <td>{{ field.width }}</td>
+      <td>
+        {% if not field.is_reserved %}
+        <span class="badge badge-access-{{ field.access_type }}">{{ field.access_type }}</span>
+        {% endif %}
+      </td>
+      <td class="mono">
+        {% if field.reset_value is not none %}
+          0x{{ '%X' % field.reset_value }}
+        {% else %}
+          <span class="text-muted">—</span>
+        {% endif %}
+      </td>
+      <td>{{ field.description or '' }}</td>
+    </tr>
+    {% endfor %}
+  </tbody>
+</table>
+
+{% else %}
+<div class="empty-state">
+  <div class="empty-icon">📋</div>
+  <h3>No registers found</h3>
+  <p>This version has no registers — this may indicate a parsing issue.</p>
+</div>
+{% endif %}
+{% endblock %}

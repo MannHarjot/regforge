@@ -1,0 +1,138 @@
+{% extends "base.html" %}
+{% block title %}Diff — {{ project.name }} — RegForge{% endblock %}
+
+{% block sidebar %}
+<div class="sidebar-section">
+  <div class="sidebar-label">{{ project.name }}</div>
+  <ul class="nav-links">
+    <li><a href="{{ url_for('projects.project_detail', project_id=project.id) }}">← Project Overview</a></li>
+    <li><a href="{{ url_for('diff.diff_viewer', project_id=project.id) }}" class="active">Version Diff</a></li>
+  </ul>
+</div>
+{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <div class="breadcrumb">
+      <a href="{{ url_for('main.dashboard') }}">Dashboard</a> /
+      <a href="{{ url_for('projects.project_detail', project_id=project.id) }}">{{ project.name }}</a> /
+      Diff
+    </div>
+    <h2>Version Diff</h2>
+  </div>
+</div>
+
+{% if all_versions | length >= 2 %}
+<form method="GET" class="diff-selector" id="diff-form">
+  <label>Compare:</label>
+  <select name="old" id="old-select" onchange="document.getElementById('diff-form').submit()">
+    {% for v in all_versions %}
+    <option value="{{ v.version_number }}" {% if old_version and v.version_number == old_version.version_number %}selected{% endif %}>
+      v{{ v.version_number }} ({{ v.rdl_filename }})
+    </option>
+    {% endfor %}
+  </select>
+  <span>→</span>
+  <select name="new" id="new-select" onchange="document.getElementById('diff-form').submit()">
+    {% for v in all_versions %}
+    <option value="{{ v.version_number }}" {% if new_version and v.version_number == new_version.version_number %}selected{% endif %}>
+      v{{ v.version_number }} ({{ v.rdl_filename }})
+    </option>
+    {% endfor %}
+  </select>
+  <button type="submit" class="btn btn-sm">Compare</button>
+</form>
+{% endif %}
+
+{% if error %}
+<div class="flash flash-warning">{{ error }}</div>
+{% elif diff %}
+
+<!-- Summary -->
+<div class="diff-summary">
+  <div class="diff-stat diff-added">+{{ diff.summary.registers_added }} added</div>
+  <div class="diff-stat diff-removed">-{{ diff.summary.registers_removed }} removed</div>
+  <div class="diff-stat diff-modified">~ {{ diff.summary.registers_modified }} modified</div>
+  <div class="diff-stat diff-unchanged">{{ diff.summary.registers_unchanged }} unchanged</div>
+  <div class="diff-stat">{{ diff.summary.total_field_changes }} field changes</div>
+</div>
+
+{% if diff.added_registers %}
+<div class="section-label">Added Registers</div>
+{% for reg in diff.added_registers %}
+<div class="diff-item diff-item-added">
+  <span class="diff-label added">+ ADDED</span>
+  <span class="mono">{{ reg.name }}</span>
+  <span class="text-muted">@ 0x{{ '%04X' % reg.offset }} · {{ reg.field_count }} fields</span>
+</div>
+{% endfor %}
+{% endif %}
+
+{% if diff.removed_registers %}
+<div class="section-label">Removed Registers</div>
+{% for reg in diff.removed_registers %}
+<div class="diff-item diff-item-removed">
+  <span class="diff-label removed">- REMOVED</span>
+  <span class="mono">{{ reg.name }}</span>
+  <span class="text-muted">@ 0x{{ '%04X' % reg.offset }}</span>
+</div>
+{% endfor %}
+{% endif %}
+
+{% if diff.modified_registers %}
+<div class="section-label">Modified Registers</div>
+{% for reg in diff.modified_registers %}
+<div class="diff-block">
+  <div class="diff-block-header">
+    <span class="diff-label modified">~ MODIFIED</span>
+    <span class="mono">{{ reg.name }}</span>
+    <span class="text-muted">{{ reg.changes | length }} change{% if reg.changes | length != 1 %}s{% endif %}</span>
+  </div>
+  <div class="diff-changes">
+    {% for change in reg.changes %}
+    <div class="diff-change">
+      {% if change.type == 'field_added' %}
+        <span class="diff-tag added">+ field added:</span>
+        <span class="mono">{{ change.field }}</span>
+        <span class="text-muted">[{{ change.details.bit_high }}:{{ change.details.bit_low }}] width={{ change.details.width }}</span>
+      {% elif change.type == 'field_removed' %}
+        <span class="diff-tag removed">- field removed:</span>
+        <span class="mono">{{ change.field }}</span>
+      {% elif change.type == 'field_modified' %}
+        <span class="diff-tag modified">~ {{ change.field }}.{{ change.attribute }}:</span>
+        <span class="diff-old">{{ change.old_value }}</span>
+        <span>→</span>
+        <span class="diff-new">{{ change.new_value }}</span>
+      {% elif change.type == 'register_modified' %}
+        <span class="diff-tag modified">~ register.{{ change.attribute }}:</span>
+        <span class="diff-old">{{ change.old_value }}</span>
+        <span>→</span>
+        <span class="diff-new">{{ change.new_value }}</span>
+      {% endif %}
+    </div>
+    {% endfor %}
+  </div>
+</div>
+{% endfor %}
+{% endif %}
+
+{% if diff.unchanged_registers %}
+<div class="section-label">Unchanged Registers ({{ diff.unchanged_registers | length }})</div>
+<div class="unchanged-list">
+  {% for name in diff.unchanged_registers %}
+  <span class="mono unchanged-chip">{{ name }}</span>
+  {% endfor %}
+</div>
+{% endif %}
+
+{% if not diff.added_registers and not diff.removed_registers and not diff.modified_registers %}
+<div class="empty-state">
+  <div class="empty-icon">🟰</div>
+  <h3>No differences</h3>
+  <p>The selected versions are identical.</p>
+</div>
+{% endif %}
+
+{% endif %}
+{% endblock %}

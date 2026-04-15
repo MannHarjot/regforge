@@ -1,0 +1,62 @@
+// Communication controller interface
+// UART-style serial controller with interrupt support
+
+addrmap comms_controller {
+    default hw = r;
+    default sw = rw;
+
+    reg tx_data_reg #(string desc = "Transmit data buffer") {
+        default sw = w;
+        field {} tx_byte[8] = 0x00;          // Byte to transmit
+        field {} reserved[8];
+    };
+
+    reg rx_data_reg #(string desc = "Receive data buffer") {
+        default sw = r;
+        field {} rx_byte[8];                  // Received byte
+        field {} rx_valid[1];                 // 1=data valid
+        field {} reserved[7];
+    };
+
+    reg ctrl_reg #(string desc = "Controller configuration") {
+        field {} baud_sel[3] = 0x3;          // 000=9600 ... 111=115200
+        field {} parity_en[1] = 0x0;         // 1=parity enabled
+        field {} parity_odd[1] = 0x0;        // 1=odd parity, 0=even
+        field {} stop_bits[1] = 0x0;         // 0=1 stop bit, 1=2 stop bits
+        field {} loopback[1] = 0x0;          // 1=loopback mode
+        field {} reserved[9];
+    };
+
+    reg status_reg #(string desc = "Controller status") {
+        default sw = r;
+        field {} tx_empty[1];                 // 1=transmit buffer empty
+        field {} tx_full[1];                  // 1=transmit buffer full
+        field {} rx_empty[1];                 // 1=receive buffer empty
+        field {} rx_full[1];                  // 1=receive buffer full
+        field {} parity_err[1];               // 1=parity error detected
+        field {} frame_err[1];                // 1=framing error detected
+        field {} overrun_err[1];              // 1=receive overrun
+        field {} reserved[9];
+    };
+
+    reg irq_enable_reg #(string desc = "Interrupt enable mask") {
+        field {} tx_empty_en[1] = 0x0;
+        field {} rx_full_en[1] = 0x0;
+        field {} error_en[1] = 0x0;
+        field {} reserved[13];
+    };
+
+    reg irq_status_reg #(string desc = "Interrupt status (write 1 to clear)") {
+        field {} tx_empty_irq[1];
+        field {} rx_full_irq[1];
+        field {} error_irq[1];
+        field {} reserved[13];
+    };
+
+    tx_data_reg     TX_DATA     @0x0000;
+    rx_data_reg     RX_DATA     @0x0004;
+    ctrl_reg        CTRL        @0x0008;
+    status_reg      STATUS      @0x000C;
+    irq_enable_reg  IRQ_ENABLE  @0x0010;
+    irq_status_reg  IRQ_STATUS  @0x0014;
+};

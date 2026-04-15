@@ -1,0 +1,67 @@
+{% extends "base.html" %}
+{% block title %}Upload RDL — {{ project.name }} — RegForge{% endblock %}
+
+{% block sidebar %}
+<div class="sidebar-section">
+  <div class="sidebar-label">Project</div>
+  <ul class="nav-links">
+    <li><a href="{{ url_for('projects.project_detail', project_id=project.id) }}">Overview</a></li>
+    <li><a href="{{ url_for('upload.upload_rdl', project_id=project.id) }}" class="active">Upload RDL</a></li>
+  </ul>
+</div>
+{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <div class="breadcrumb">
+      <a href="{{ url_for('main.dashboard') }}">Dashboard</a> /
+      <a href="{{ url_for('projects.project_detail', project_id=project.id) }}">{{ project.name }}</a> /
+      Upload
+    </div>
+    <h2>Upload SystemRDL</h2>
+  </div>
+</div>
+
+<div class="form-container">
+  <form method="POST" enctype="multipart/form-data" id="upload-form">
+    <div class="form-group">
+      <label>SystemRDL File (.rdl)</label>
+      <div class="drop-zone" id="drop-zone">
+        <div class="drop-zone-icon">📄</div>
+        <div class="drop-zone-text">Drag & drop your .rdl file here</div>
+        <div class="drop-zone-sub">or click to browse</div>
+        <input type="file" name="file" id="file-input" accept=".rdl" class="drop-zone-input" required>
+        <div class="drop-zone-filename" id="drop-zone-filename"></div>
+      </div>
+      <small class="form-hint">Maximum 5MB. Only .rdl files accepted.</small>
+    </div>
+
+    <div class="upload-info">
+      <strong>Project:</strong> {{ project.name }}<br>
+      {% set lv = project.latest_version %}
+      {% if lv %}
+      <strong>Current Version:</strong> v{{ lv.version_number }} ({{ lv.register_count }} registers)<br>
+      <strong>Next Version:</strong> v{{ lv.version_number + 1 }}
+      {% else %}
+      <strong>First Upload</strong> — this will become v1
+      {% endif %}
+    </div>
+
+    <div class="form-actions">
+      <button type="submit" class="btn btn-primary">Upload & Validate</button>
+      <a href="{{ url_for('projects.project_detail', project_id=project.id) }}" class="btn">Cancel</a>
+    </div>
+  </form>
+</div>
+
+<div class="upload-tips">
+  <h4>Sample RDL files</h4>
+  <p>Don't have an RDL file? Check the <code>sample_rdl/</code> directory in the project root for examples:</p>
+  <ul>
+    <li><code>sensor_module.rdl</code> — Camera sensor control registers</li>
+    <li><code>comms_controller.rdl</code> — UART-style serial controller</li>
+    <li><code>power_management.rdl</code> — Power rail control</li>
+  </ul>
+</div>
+{% endblock %}

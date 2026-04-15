@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}RegForge{% endblock %}</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body>
+  <nav class="sidebar">
+    <div class="sidebar-logo">
+      <a href="{{ url_for('main.dashboard') }}" class="logo-link">
+        <h1>RegForge</h1>
+        <p class="tagline">FPGA Register Map Tool</p>
+      </a>
+    </div>
+    <ul class="nav-links">
+      <li><a href="{{ url_for('main.dashboard') }}" {% if request.endpoint == 'main.dashboard' %}class="active"{% endif %}>Dashboard</a></li>
+      <li><a href="{{ url_for('projects.create_project') }}" {% if request.endpoint == 'projects.create_project' %}class="active"{% endif %}>+ New Project</a></li>
+    </ul>
+    {% block sidebar %}{% endblock %}
+  </nav>
+
+  <main class="content">
+    {% with messages = get_flashed_messages(with_categories=true) %}
+      {% if messages %}
+        {% for category, message in messages %}
+          <div class="flash flash-{{ category }}">{{ message }}</div>
+        {% endfor %}
+      {% endif %}
+    {% endwith %}
+
+    {% block content %}{% endblock %}
+  </main>
+
+  <script src="{{ url_for('static', filename='js/app.js') }}"></script>
+</body>
+</html>

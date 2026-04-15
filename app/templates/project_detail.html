@@ -1,0 +1,77 @@
+{% extends "base.html" %}
+{% block title %}{{ project.name }} — RegForge{% endblock %}
+
+{% block sidebar %}
+<div class="sidebar-section">
+  <div class="sidebar-label">Project</div>
+  <ul class="nav-links">
+    <li><a href="{{ url_for('projects.project_detail', project_id=project.id) }}" class="active">Overview</a></li>
+    <li><a href="{{ url_for('upload.upload_rdl', project_id=project.id) }}">Upload RDL</a></li>
+    {% if versions %}
+    <li><a href="{{ url_for('diff.diff_viewer', project_id=project.id) }}">Version Diff</a></li>
+    {% endif %}
+  </ul>
+</div>
+{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <div class="breadcrumb"><a href="{{ url_for('main.dashboard') }}">Dashboard</a> / {{ project.name }}</div>
+    <h2>{{ project.name }}</h2>
+    {% if project.description %}<p class="subtitle">{{ project.description }}</p>{% endif %}
+  </div>
+  <div class="header-actions">
+    <a href="{{ url_for('upload.upload_rdl', project_id=project.id) }}" class="btn btn-primary">Upload New Version</a>
+    <form method="POST" action="{{ url_for('projects.delete_project', project_id=project.id) }}"
+          onsubmit="return confirm('Delete project {{ project.name }} and all versions?');" style="display:inline;">
+      <button type="submit" class="btn btn-danger">Delete Project</button>
+    </form>
+  </div>
+</div>
+
+{% if versions %}
+<table class="data-table">
+  <thead>
+    <tr>
+      <th>Version</th>
+      <th>File</th>
+      <th>Validation</th>
+      <th>Registers</th>
+      <th>Uploaded</th>
+      <th>Actions</th>
+    </tr>
+  </thead>
+  <tbody>
+    {% for v in versions %}
+    <tr>
+      <td class="mono">v{{ v.version_number }}</td>
+      <td class="mono">{{ v.rdl_filename }}</td>
+      <td>
+        <span class="badge badge-{{ v.validation_status }}">
+          {% if v.validation_status == 'passed' %}✓ Passed
+          {% elif v.validation_status == 'passed_with_warnings' %}⚠ Warnings
+          {% else %}✗ Failed
+          {% endif %}
+        </span>
+      </td>
+      <td>{{ v.register_count }}</td>
+      <td>{{ v.uploaded_at.strftime('%Y-%m-%d %H:%M') }}</td>
+      <td class="actions-cell">
+        <a href="{{ url_for('registers.register_browser', project_id=project.id, version_number=v.version_number) }}" class="btn btn-sm">Browse</a>
+        <a href="{{ url_for('validation.validation_report', project_id=project.id, version_number=v.version_number) }}" class="btn btn-sm">Validation</a>
+        <a href="{{ url_for('generate.download_page', project_id=project.id, version_number=v.version_number) }}" class="btn btn-sm">Generate</a>
+      </td>
+    </tr>
+    {% endfor %}
+  </tbody>
+</table>
+{% else %}
+<div class="empty-state">
+  <div class="empty-icon">📤</div>
+  <h3>No versions yet</h3>
+  <p>Upload a SystemRDL file to create the first version.</p>
+  <a href="{{ url_for('upload.upload_rdl', project_id=project.id) }}" class="btn btn-primary">Upload RDL</a>
+</div>
+{% endif %}
+{% endblock %}

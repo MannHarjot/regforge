@@ -1,0 +1,43 @@
+{% extends "base.html" %}
+{% block title %}Generate Files — {{ project.name }} v{{ version.version_number }} — RegForge{% endblock %}
+
+{% block sidebar %}
+<div class="sidebar-section">
+  <div class="sidebar-label">{{ project.name }} v{{ version.version_number }}</div>
+  <ul class="nav-links">
+    <li><a href="{{ url_for('projects.project_detail', project_id=project.id) }}">← Project Overview</a></li>
+    <li><a href="{{ url_for('registers.register_browser', project_id=project.id, version_number=version.version_number) }}">Browse Registers</a></li>
+    <li><a href="{{ url_for('validation.validation_report', project_id=project.id, version_number=version.version_number) }}">Validation</a></li>
+    <li><a href="{{ url_for('generate.download_page', project_id=project.id, version_number=version.version_number) }}" class="active">Generate Files</a></li>
+  </ul>
+</div>
+{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <div class="breadcrumb">
+      <a href="{{ url_for('main.dashboard') }}">Dashboard</a> /
+      <a href="{{ url_for('projects.project_detail', project_id=project.id) }}">{{ project.name }}</a> /
+      v{{ version.version_number }} / Generate
+    </div>
+    <h2>Generate Files</h2>
+    <p class="subtitle">Auto-generated from SystemRDL source — version {{ version.version_number }} of {{ project.name }}</p>
+  </div>
+</div>
+
+<div class="download-grid">
+  {% for artifact_type, config in artifact_types.items() %}
+  {% set preview = previews[artifact_type] %}
+  <div class="download-card">
+    <div class="download-card-header">
+      <h3>{{ config.label }}</h3>
+      <a href="{{ url_for('generate.download_artifact', project_id=project.id, version_number=version.version_number, artifact_type=artifact_type) }}"
+         class="btn btn-primary">Download</a>
+    </div>
+    <div class="tab-label">Preview (first 30 lines of {{ preview.total_lines }})</div>
+    <pre class="code-preview">{{ preview.preview }}</pre>
+  </div>
+  {% endfor %}
+</div>
+{% endblock %}

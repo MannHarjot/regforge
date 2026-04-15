@@ -1,0 +1,97 @@
+{% extends "base.html" %}
+{% block title %}Validation — {{ project.name }} v{{ version.version_number }} — RegForge{% endblock %}
+
+{% block sidebar %}
+<div class="sidebar-section">
+  <div class="sidebar-label">{{ project.name }} v{{ version.version_number }}</div>
+  <ul class="nav-links">
+    <li><a href="{{ url_for('projects.project_detail', project_id=project.id) }}">← Project Overview</a></li>
+    <li><a href="{{ url_for('registers.register_browser', project_id=project.id, version_number=version.version_number) }}">Browse Registers</a></li>
+    <li><a href="{{ url_for('validation.validation_report', project_id=project.id, version_number=version.version_number) }}" class="active">Validation</a></li>
+    <li><a href="{{ url_for('generate.download_page', project_id=project.id, version_number=version.version_number) }}">Generate Files</a></li>
+  </ul>
+</div>
+{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <div class="breadcrumb">
+      <a href="{{ url_for('main.dashboard') }}">Dashboard</a> /
+      <a href="{{ url_for('projects.project_detail', project_id=project.id) }}">{{ project.name }}</a> /
+      v{{ version.version_number }} / Validation
+    </div>
+    <h2>Validation Report</h2>
+  </div>
+</div>
+
+<!-- Summary -->
+<div class="validation-summary">
+  <div class="summary-status">
+    <span class="badge badge-{{ report.status }} badge-lg">
+      {% if report.status == 'passed' %}✓ Passed
+      {% elif report.status == 'passed_with_warnings' %}⚠ Passed with Warnings
+      {% else %}✗ Failed
+      {% endif %}
+    </span>
+  </div>
+  <div class="summary-stats">
+    <div class="stat-item">
+      <div class="stat-value">{{ report.summary.total_registers }}</div>
+      <div class="stat-label">Registers</div>
+    </div>
+    <div class="stat-item">
+      <div class="stat-value">{{ report.summary.total_fields }}</div>
+      <div class="stat-label">Fields</div>
+    </div>
+    <div class="stat-item stat-error">
+      <div class="stat-value">{{ report.summary.error_count }}</div>
+      <div class="stat-label">Errors</div>
+    </div>
+    <div class="stat-item stat-warning">
+      <div class="stat-value">{{ report.summary.warning_count }}</div>
+      <div class="stat-label">Warnings</div>
+    </div>
+  </div>
+</div>
+
+{% if report.errors %}
+<div class="section-label">Errors ({{ report.errors | length }})</div>
+<div class="issue-list">
+  {% for issue in report.errors %}
+  <div class="issue-item issue-error">
+    <div class="issue-header">
+      <span class="issue-badge error">ERROR</span>
+      <span class="issue-rule mono">{{ issue.rule }}</span>
+      <span class="issue-register mono">{{ issue.register }}</span>
+    </div>
+    <div class="issue-message">{{ issue.message }}</div>
+  </div>
+  {% endfor %}
+</div>
+{% endif %}
+
+{% if report.warnings %}
+<div class="section-label" style="margin-top: 24px;">Warnings ({{ report.warnings | length }})</div>
+<div class="issue-list">
+  {% for issue in report.warnings %}
+  <div class="issue-item issue-warning">
+    <div class="issue-header">
+      <span class="issue-badge warning">WARN</span>
+      <span class="issue-rule mono">{{ issue.rule }}</span>
+      <span class="issue-register mono">{{ issue.register }}</span>
+    </div>
+    <div class="issue-message">{{ issue.message }}</div>
+  </div>
+  {% endfor %}
+</div>
+{% endif %}
+
+{% if not report.errors and not report.warnings %}
+<div class="empty-state">
+  <div class="empty-icon">✅</div>
+  <h3>No issues found</h3>
+  <p>This register map passed all validation rules.</p>
+</div>
+{% endif %}
+{% endblock %}

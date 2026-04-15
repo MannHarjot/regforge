@@ -1,0 +1,68 @@
+// Power management unit
+// Controls multiple voltage rails with monitoring and fault detection
+
+addrmap power_management {
+    default hw = r;
+    default sw = rw;
+
+    reg rail_enable_reg #(string desc = "Power rail enable control") {
+        field {} rail_1v0_en[1] = 0x0;       // 1.0V core rail
+        field {} rail_1v8_en[1] = 0x0;       // 1.8V IO rail
+        field {} rail_3v3_en[1] = 0x0;       // 3.3V peripheral rail
+        field {} rail_5v0_en[1] = 0x0;       // 5.0V external rail
+        field {} seq_enable[1] = 0x1;        // 1=sequenced powerup
+        field {} reserved[11];
+    };
+
+    reg voltage_config_reg #(string desc = "Voltage trim configuration") {
+        field {} rail_1v0_trim[4] = 0x8;     // Trim value for 1.0V rail
+        field {} rail_1v8_trim[4] = 0x8;     // Trim value for 1.8V rail
+        field {} rail_3v3_trim[4] = 0x8;     // Trim value for 3.3V rail
+        field {} rail_5v0_trim[4] = 0x8;     // Trim value for 5.0V rail
+    };
+
+    reg current_limit_reg #(string desc = "Overcurrent threshold settings") {
+        field {} oc_threshold[8] = 0x80;     // Overcurrent threshold (in 10mA units)
+        field {} oc_response[2] = 0x1;       // 00=ignore, 01=flag, 10=shutdown
+        field {} oc_delay[3] = 0x2;          // Delay before response (in ms)
+        field {} reserved[3];
+    };
+
+    reg monitor_status_reg #(string desc = "Real-time power monitoring") {
+        default sw = r;
+        field {} rail_1v0_good[1];
+        field {} rail_1v8_good[1];
+        field {} rail_3v3_good[1];
+        field {} rail_5v0_good[1];
+        field {} all_rails_good[1];
+        field {} temp_warning[1];
+        field {} reserved[10];
+    };
+
+    reg fault_status_reg #(string desc = "Fault status flags") {
+        default sw = r;
+        field {} oc_fault[1];                // Overcurrent detected
+        field {} ov_fault[1];                // Overvoltage detected
+        field {} uv_fault[1];                // Undervoltage detected
+        field {} ot_fault[1];                // Overtemperature detected
+        field {} seq_fault[1];               // Sequencing error
+        field {} reserved[11];
+    };
+
+    reg fault_clear_reg #(string desc = "Write 1 to clear fault flags") {
+        default sw = w;
+        field {} clear_oc[1] = 0x0;
+        field {} clear_ov[1] = 0x0;
+        field {} clear_uv[1] = 0x0;
+        field {} clear_ot[1] = 0x0;
+        field {} clear_seq[1] = 0x0;
+        field {} reserved[11];
+    };
+
+    rail_enable_reg     RAIL_ENABLE     @0x0000;
+    voltage_config_reg  VOLTAGE_CONFIG  @0x0004;
+    current_limit_reg   CURRENT_LIMIT   @0x0008;
+    monitor_status_reg  MONITOR_STATUS  @0x000C;
+    fault_status_reg    FAULT_STATUS    @0x0010;
+    fault_clear_reg     FAULT_CLEAR     @0x0014;
+};

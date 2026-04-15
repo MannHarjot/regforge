@@ -1,0 +1,61 @@
+{% extends "base.html" %}
+{% block title %}Dashboard — RegForge{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <h2>Projects</h2>
+  <a href="{{ url_for('projects.create_project') }}" class="btn btn-primary">+ New Project</a>
+</div>
+
+{% if projects %}
+<div class="card-grid">
+  {% for project in projects %}
+  <div class="project-card">
+    <div class="project-card-header">
+      <h3><a href="{{ url_for('projects.project_detail', project_id=project.id) }}">{{ project.name }}</a></h3>
+      {% set lv = project.latest_version %}
+      {% if lv %}
+        <span class="badge badge-{{ lv.validation_status }}">
+          {% if lv.validation_status == 'passed' %}✓ Passed
+          {% elif lv.validation_status == 'passed_with_warnings' %}⚠ Warnings
+          {% else %}✗ Failed
+          {% endif %}
+        </span>
+      {% endif %}
+    </div>
+
+    {% if project.description %}
+    <p class="project-desc">{{ project.description }}</p>
+    {% endif %}
+
+    <div class="project-meta">
+      <span>{{ project.version_count }} version{% if project.version_count != 1 %}s{% endif %}</span>
+      {% if lv %}
+      <span>·</span>
+      <span>Latest: v{{ lv.version_number }}</span>
+      <span>·</span>
+      <span>{{ lv.register_count }} register{% if lv.register_count != 1 %}s{% endif %}</span>
+      {% endif %}
+    </div>
+
+    <div class="project-actions">
+      <a href="{{ url_for('projects.project_detail', project_id=project.id) }}" class="btn btn-sm">View</a>
+      {% if lv %}
+      <a href="{{ url_for('registers.register_browser', project_id=project.id, version_number=lv.version_number) }}" class="btn btn-sm">Browse Registers</a>
+      <a href="{{ url_for('upload.upload_rdl', project_id=project.id) }}" class="btn btn-sm">Upload</a>
+      {% else %}
+      <a href="{{ url_for('upload.upload_rdl', project_id=project.id) }}" class="btn btn-sm btn-primary">Upload RDL</a>
+      {% endif %}
+    </div>
+  </div>
+  {% endfor %}
+</div>
+{% else %}
+<div class="empty-state">
+  <div class="empty-icon">📋</div>
+  <h3>No projects yet</h3>
+  <p>Create your first project to start managing FPGA register maps.</p>
+  <a href="{{ url_for('projects.create_project') }}" class="btn btn-primary">Create Project</a>
+</div>
+{% endif %}
+{% endblock %}
