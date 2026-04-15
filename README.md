@@ -8,7 +8,7 @@ RegForge is an internal tooling application for FPGA firmware engineers. Upload 
 pip install -r requirements.txt
 python run.py
 ```
-
+open https://regforge.up.railway.app/
 Open http://localhost:5000 in your browser.
 
 ## Features
